@@ -19,9 +19,10 @@ return 0;
 const estadoAtual = async () => ((await faltaEmail('fornecedor', lerChave())) ? 0 : imprimirEstado());
 async function abertura() {
 const e = await perguntar('GET', '/conta/v1/entrada');
-imprimir(texto('forn_abertura'));
+const comEmail = e.status === 200 && e.corpo && e.corpo.ligado === true;
+imprimir(texto(comEmail ? 'cad_abertura_email' : 'forn_abertura'));
 imprimir(texto('forn_regra_pagamento'));
-if (e.status !== 200 || !e.corpo || e.corpo.ligado !== true) { imprimir('PROXIMO: cadastrar --nome <nome> --whatsapp <numero>'); return 0; }
+if (!comEmail) { imprimir('PROXIMO: cadastrar --nome <nome> --whatsapp <numero>'); return 0; }
 imprimir(e.corpo.mensagem);
 imprimir('PROXIMO: conta codigo --papel fornecedor --nome <nome> --whatsapp <numero> --email <email>');
 return 0;
@@ -45,8 +46,8 @@ async function principal() {
 switch (sub) {
 case 'menu':
 case 'comprar':
-imprimir(texto('forn_menu'));
-return 0;
+await import('./cliente/menu.mjs');
+return process.exitCode ?? 0;
 case 'fornecedor':
 return lerChave() ? estadoAtual() : abertura();
 case 'conta':
@@ -68,7 +69,14 @@ return bateria(resto[0]);
 case 'trocar-pix':
 case 'pix': {
 const chave = (process.env.CLAUDE_PLUGIN_OPTION_PIX || process.env.CONTAS_PIX || '').trim();
-if (!chave) { imprimir(texto('forn_pix_ausente')); return 1; }
+if (!chave && sub === 'trocar-pix') { imprimir(texto('forn_pix_ausente')); return 1; }
+if (!chave) {
+const eu = await chamar('GET', '/fornecedor/v1/eu');
+if (!eu.ok) return 1;
+if (eu.json.pixDefinida === true) return imprimirEstado();
+imprimir(texto('forn_pix_ausente'));
+return 1;
+}
 const r = await chamar('PUT', '/fornecedor/v1/pix', { chave });
 if (!r.ok) return 1;
 imprimir(r.json.mensagem);
@@ -86,6 +94,7 @@ if (!lerChave()) return abertura();
 const r = await chamar('GET', '/fornecedor/v1/painel');
 if (!r.ok) return 1;
 for (const linha of r.json.mensagens) imprimir(linha);
+if (typeof r.json.proximo === 'string') imprimir(`PROXIMO: ${r.json.proximo}`);
 return 0;
 }
 case 'ceder':
@@ -105,7 +114,7 @@ for (const linha of r.json.mensagens) imprimir(linha);
 return 0;
 }
 default:
-imprimir(texto('forn_menu'));
+await import('./cliente/menu.mjs');
 return 1;
 }
 }

@@ -6,12 +6,12 @@ import { cabecalhos } from '../instalacao.mjs';
 const TEXTOS = JSON.parse(readFileSync(new URL('./textos.json', import.meta.url), 'utf8'));
 const CONFIG = new URL('../../config.json', import.meta.url);
 const TEMPO_MS = 15_000;
-const CAMPOS = ['clienteId', 'chave', 'plano', 'jeito', 'renovaEm', 'pedidoId', 'leaseId', 'passe', 'passeAte', 'gatewayUrl', 'configHash', 'avisoEm', 'abriu', 'barraEm', 'barraLinha', 'avisoLimiar', 'avisoLimiarEm', 'teste'];
+const CAMPOS = ['clienteId', 'chave', 'plano', 'jeito', 'renovaEm', 'pedidoId', 'leaseId', 'passe', 'passeAte', 'gatewayUrl', 'configHash', 'avisoEm', 'abriu', 'barraEm', 'barraLinha', 'avisoLimiar', 'avisoLimiarEm', 'teste', 'desfeito'];
 export const texto = (id) => TEXTOS[id];
 export const preencher = (id, valores) => TEXTOS[id].replace(/\{(\w+)\}/g, (_, k) => valores[k]);
 export const ATALHO = 'claudeacc';
 export const pastaDoAtalho = () => process.env.CONTAS_BIN_DIR || join(homedir(), '.local', 'bin');
-export const caminhoDoAtalho = () => join(pastaDoAtalho(), ATALHO);
+export const caminhoDoAtalho = () => join(pastaDoAtalho(), process.platform === 'win32' ? ATALHO + '.cmd' : ATALHO);
 export const pastaDoAmbiente = () => join(caminhoDaPasta(), 'claude');
 export function cacheUmaHora() {
 if (process.env.CONTAS_CACHE_UMA_HORA !== undefined) return process.env.CONTAS_CACHE_UMA_HORA === '1';
@@ -57,7 +57,7 @@ export function lerEstado() {
 const arq = join(caminhoDaPasta(), 'estado.json');
 let st;
 try { st = lstatSync(arq); } catch { return {}; }
-if (!st.isFile() || (st.mode & 0o077) !== 0 || (typeof process.getuid === 'function' && st.uid !== process.getuid())) {
+if (!st.isFile() || (process.platform !== 'win32' && (st.mode & 0o077) !== 0) || (typeof process.getuid === 'function' && st.uid !== process.getuid())) {
 writeSync(2, texto('casca_servidor_fora') + '\n');
 process.exit(1);
 }
@@ -88,3 +88,6 @@ chmodSync(tmp, modo);
 renameSync(tmp, arq);
 }
 export const caminhoCopia = () => join(caminhoDaPasta(), 'copia-settings.json');
+export function substituido() {
+try { return /chave\.mjs"$/.test(JSON.parse(readFileSync(caminhoSettings(), 'utf8')).apiKeyHelper); } catch { return false; }
+}

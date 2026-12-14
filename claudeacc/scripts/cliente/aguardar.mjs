@@ -22,10 +22,17 @@ gravarEstado(resto);
 async function principal() {
 const estado = lerEstado();
 if (!estado.chave || !estado.pedidoId) { imprimir(fraseDaFalha({ corpo: null })); return 1; }
-const fim = Date.now() + LIMITE_MS;
+const inicio = Date.now(), fim = inicio + LIMITE_MS;
+const lista = async () => { const l = await chamar('GET', '/v1/pedidos', { chave: estado.chave }); return l.status === 200 && l.corpo && Array.isArray(l.corpo.pedidos) ? l.corpo.pedidos : undefined; };
+const antes = await lista();
+const pagos = new Set((antes ?? []).filter((p) => p.estado === 'pago').map((p) => p.id));
+const novo = (p) => p.estado === 'pago' && (!pagos.has(p.id) || Date.parse(p.expiraEm) > inicio);
+const outros = (antes ?? []).some((p) => p.id !== estado.pedidoId && (p.estado === 'aguardando' || novo(p)));
+const outroPago = async () => (antes ? (await lista() ?? []).find((p) => p.id !== estado.pedidoId && novo(p))?.id : undefined);
+let id = estado.pedidoId;
 let avisou = false;
 for (;;) {
-const r = await chamar('GET', `/v1/pedidos/${encodeURIComponent(estado.pedidoId)}`, { chave: estado.chave });
+const r = await chamar('GET', `/v1/pedidos/${encodeURIComponent(id)}`, { chave: estado.chave });
 if (r.status !== 200 || !r.corpo) { imprimir(fraseDaFalha(r)); return 1; }
 const e = r.corpo.estado;
 if (e === 'pago') {
@@ -33,7 +40,10 @@ imprimir(r.corpo.frase);
 if (estado.teste) await sairDoTeste(estado);
 return configurar(estado.jeito);
 }
-if (e === 'expirado' || e === 'cancelado') { imprimir(texto('c_nao_pagou')); return 2; }
+const acabou = e === 'expirado' || e === 'cancelado';
+const outro = id === estado.pedidoId && (outros || acabou) ? await outroPago() : undefined;
+if (outro) { id = outro; continue; }
+if (acabou) { imprimir(texto('c_nao_pagou')); return 2; }
 if (!avisou) { imprimir(texto('c_aguardando')); avisou = true; }
 if (Date.now() >= fim) break;
 await dormir(INTERVALO_MS);

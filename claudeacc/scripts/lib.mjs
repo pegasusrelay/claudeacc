@@ -25,6 +25,17 @@ const arq = join(pasta(), 'fornecedor.json');
 writeFileSync(arq, JSON.stringify({ chave }) + '\n', { mode: 0o600 });
 chmodSync(arq, 0o600);
 }
+export function lerPixEnviado() {
+const arq = join(pasta(), 'fornecedor.json');
+try { return JSON.parse(readFileSync(arq, 'utf8')).pixEnviado || undefined; } catch { return undefined; }
+}
+export function gravarPixEnviado(marca) {
+const chave = lerChave();
+if (!chave) return;
+const arq = join(pasta(), 'fornecedor.json');
+writeFileSync(arq, JSON.stringify({ chave, pixEnviado: marca }) + '\n', { mode: 0o600 });
+chmodSync(arq, 0o600);
+}
 export async function chamar(metodo, caminho, corpo) {
 const chave = lerChave();
 const headers = cabecalhos(!!chave);

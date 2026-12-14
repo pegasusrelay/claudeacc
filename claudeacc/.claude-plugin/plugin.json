@@ -1,6 +1,6 @@
 {
   "name": "claudeacc",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Acesso ao Claude Code e cadastro de fornecedor pelo chat.",
   "userConfig": {
     "servidor": {

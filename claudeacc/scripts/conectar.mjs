@@ -4,8 +4,33 @@ import { chamar, imprimir, servidor, texto } from './lib.mjs';
 const PREFIXO = ['sk', 'ant'].join('-') + '-';
 const TOKEN = new RegExp(PREFIXO + 'oat[0-9]*-[A-Za-z0-9_-]+');
 const PARECIDO = new RegExp(PREFIXO + '[A-Za-z0-9_-]*', 'g');
-const PRAZO_MS = 10 * 60_000;
+const COMECO = new RegExp('valid for 1 year|' + PREFIXO);
+const PRAZO_MS = 9 * 60_000;
 const TEMPO_MS = 10_000;
+const semControle = (s) => s.replace(/\x1b\[[0-9?;]*[ -\/]*[@-~]/g, '').replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '').replace(/\^D\x08\x08|\x08/g, '').replace(/\r\n?/g, '\n');
+export function tokenDaSaida(bruto) {
+const t = semControle(bruto);
+const ini = t.indexOf('valid for 1 year');
+if (ini >= 0) {
+const resto = t.slice(t.indexOf('\n', ini) + 1);
+const fim = resto.indexOf('Store this token');
+const bloco = (fim >= 0 ? resto.slice(0, fim) : resto).replace(/[^A-Za-z0-9_-]/g, '');
+const i = bloco.indexOf(PREFIXO);
+if (i >= 0) { const j = bloco.indexOf(PREFIXO, i + PREFIXO.length); return bloco.slice(i, j < 0 ? undefined : j); }
+}
+return TOKEN.exec(t)?.[0];
+}
+const blocoCompleto = (t) => { const ini = t.indexOf('valid for 1 year'); return ini >= 0 && t.indexOf('Store this token', ini) >= 0; };
+function gerador() {
+const tecla = process.stdin.isTTY === true;
+const o = { stdio: [tecla ? 'inherit' : 'ignore', 'pipe', 'inherit'] };
+const cmd = process.env.CONTAS_SETUP_TOKEN_CMD;
+if (cmd) return spawn(cmd, { ...o, shell: true });
+if (process.platform === 'win32') return spawn('claude setup-token', { ...o, shell: true });
+const abrir = `${tecla ? '' : 'stty cols 500 rows 48 2>/dev/null; '}exec claude setup-token`;
+if (process.platform !== 'darwin') return spawn('script', ['-qec', abrir, '/dev/null'], o);
+return spawn('script', ['-q', '/dev/null', 'sh', '-c', `${tecla ? '' : 'read -t 3 -r _ 2>/dev/null; '}${abrir}`], o);
+}
 const CONECTAR = 'conectar --nivel <pro|max|ultra> --cede <10..90>';
 export async function imprimirEstado() {
 const r = await chamar('GET', '/fornecedor/v1/eu');
@@ -16,32 +41,39 @@ return 0;
 }
 function capturarToken() {
 return new Promise((fim) => {
-let token;
-let resto = '';
+let bruto = '';
+let mostrado = 0;
+let calado = false;
 let acabou = false;
-const filho = spawn(process.env.CONTAS_SETUP_TOKEN_CMD || 'claude setup-token', { shell: true, stdio: ['inherit', 'pipe', 'inherit'] });
-const linha = (l) => {
-if (!token) token = TOKEN.exec(l)?.[0];
-process.stdout.write(l.replace(PARECIDO, '[oculto]') + '\n');
-};
+const filho = gerador();
 const terminar = (erro) => {
 if (acabou) return;
 acabou = true;
 clearTimeout(relogio);
+filho.stdin?.destroy();
 if (filho.exitCode === null && filho.signalCode === null) filho.kill();
-if (erro) { token = undefined; imprimir(texto(erro)); fim(undefined); } else fim(token);
+if (!calado) { const sobra = semControle(bruto).slice(mostrado).replace(PARECIDO, '[oculto]'); if (sobra) process.stdout.write(sobra.endsWith('\n') ? sobra : sobra + '\n'); }
+let token = tokenDaSaida(bruto);
+bruto = '';
+if (token) { fim(token); token = undefined; return; }
+imprimir(texto(erro));
+fim(undefined);
 };
-const relogio = setTimeout(() => terminar(token ? undefined : 'conectar_sem_chave'), PRAZO_MS);
+const relogio = setTimeout(() => terminar('conectar_sem_chave'), PRAZO_MS);
 filho.stdout.setEncoding('utf8');
 filho.stdout.on('data', (c) => {
-resto += c;
-for (let i = resto.indexOf('\n'); i >= 0; i = resto.indexOf('\n')) { linha(resto.slice(0, i).replace(/\r$/, '')); resto = resto.slice(i + 1); }
+bruto += c;
+const t = semControle(bruto);
+if (!calado) {
+const m = COMECO.exec(t.slice(mostrado));
+const ate = m ? t.lastIndexOf('\n', mostrado + m.index) + 1 : t.lastIndexOf('\n') + 1;
+if (ate > mostrado) { process.stdout.write(t.slice(mostrado, ate)); mostrado = ate; }
+if (m) calado = true;
+}
+if (blocoCompleto(t)) terminar('conectar_falhou');
 });
 filho.on('error', () => terminar('conectar_falhou'));
-filho.on('close', (codigo) => {
-if (resto) { linha(resto); resto = ''; }
-terminar(codigo === 0 && token ? undefined : 'conectar_falhou');
-});
+filho.on('close', () => terminar('conectar_falhou'));
 });
 }
 async function enviar(url, code, token) {

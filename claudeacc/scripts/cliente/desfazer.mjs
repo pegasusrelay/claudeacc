@@ -30,10 +30,16 @@ gravarAtomico(alvo, JSON.stringify(obj, null, 2) + '\n', 0o600);
 return true;
 }
 async function principal() {
+const troca = process.argv.includes('--troca');
 const arqCopia = caminhoCopia();
 const ambiente = pastaDoAmbiente(), atalho = caminhoDoAtalho();
-if (!existsSync(arqCopia) && !existsSync(ambiente) && !existsSync(atalho)) { imprimir(texto('c_nada_para_desfazer')); return 0; }
 const estado = lerEstado();
+if (!existsSync(arqCopia) && !existsSync(ambiente) && !existsSync(atalho)) {
+if (troca) return 0;
+if (estado.chave) gravarEstado({ ...estado, desfeito: true });
+imprimir(texto('c_nada_para_desfazer'));
+return 0;
+}
 if (existsSync(arqCopia)) {
 let copia;
 try { copia = JSON.parse(readFileSync(arqCopia, 'utf8')); } catch { imprimir(texto('casca_servidor_fora')); return 1; }
@@ -42,10 +48,11 @@ rmSync(arqCopia, { force: true });
 }
 rmSync(ambiente, { recursive: true, force: true });
 rmSync(atalho, { force: true });
+if (troca) { gravarEstado({ ...estado, configHash: undefined }); return 0; }
 if (estado.leaseId && estado.chave) await chamar('DELETE', `/v1/leases/${encodeURIComponent(estado.leaseId)}`, { chave: estado.chave });
 const { leaseId, passe, passeAte, gatewayUrl, configHash, ...resto } = estado;
 void leaseId; void passe; void passeAte; void gatewayUrl; void configHash;
-gravarEstado(resto);
+gravarEstado({ ...resto, desfeito: true });
 imprimir(texto('c_desfeito'));
 return 0;
 }
