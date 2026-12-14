@@ -15,7 +15,7 @@ try { obj = JSON.parse(atual.toString('utf8')); } catch { obj = null; }
 if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) { imprimir(texto('casca_servidor_fora')); return false; }
 const env = obj.env && typeof obj.env === 'object' ? { ...obj.env } : {};
 const ant = copia.anteriores || { env: {} };
-const nossas = { ANTHROPIC_BASE_URL: estado.gatewayUrl, CLAUDE_CODE_API_KEY_HELPER_TTL_MS: '3000000' };
+const nossas = { ANTHROPIC_BASE_URL: estado.gatewayUrl, CLAUDE_CODE_API_KEY_HELPER_TTL_MS: '3000000', ENABLE_PROMPT_CACHING_1H: '1', CLAUDE_CODE_PROMPT_CACHE_TTL: '1h' };
 for (const [k, v] of Object.entries(nossas)) {
 if (env[k] !== v) continue;
 if (ant.env[k] !== undefined) env[k] = ant.env[k]; else delete env[k];

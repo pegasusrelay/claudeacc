@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { conectar, imprimirEstado } from './conectar.mjs';
+import { conta } from './conta.mjs';
 import { chamar, gravarChave, imprimir, lerChave, texto } from './lib.mjs';
+import { chamar as perguntar, faltaEmail } from './cliente/lib.mjs';
 const [sub = 'menu', ...resto] = process.argv.slice(2);
 function opcoes(args) {
 const o = {};
@@ -14,7 +16,31 @@ if (!r.ok) return 1;
 imprimir(r.json.mensagem);
 return 0;
 }
-const estadoAtual = imprimirEstado;
+const estadoAtual = async () => ((await faltaEmail('fornecedor', lerChave())) ? 0 : imprimirEstado());
+async function abertura() {
+const e = await perguntar('GET', '/conta/v1/entrada');
+imprimir(texto('forn_abertura'));
+imprimir(texto('forn_regra_pagamento'));
+if (e.status !== 200 || !e.corpo || e.corpo.ligado !== true) { imprimir('PROXIMO: cadastrar --nome <nome> --whatsapp <numero>'); return 0; }
+imprimir(e.corpo.mensagem);
+imprimir('PROXIMO: conta codigo --papel fornecedor --nome <nome> --whatsapp <numero> --email <email>');
+return 0;
+}
+async function bateria(acao) {
+const vistas = new Set();
+const fim = Date.now() + (Number(process.env.CONTAS_BATERIA_ESPERA_MS) || 90_000);
+for (let r = acao === 'ok' || acao === 'parar' ? await chamar('POST', '/fornecedor/v1/bateria', { acao }) : await chamar('GET', '/fornecedor/v1/bateria'); ;) {
+if (!r.ok) return 1;
+for (const m of r.json.mensagens) if (!vistas.has(m)) { vistas.add(m); imprimir(m); }
+const passo = Math.min(10_000, Math.max(0, fim - Date.now()));
+if (acao !== 'acompanhar' || r.json.proximo !== 'bateria acompanhar' || passo === 0) {
+imprimir(`PROXIMO: ${r.json.proximo === 'conectar' ? 'conectar --nivel <pro|max|ultra> --cede <10..90>' : r.json.proximo}`);
+return 0;
+}
+await new Promise((ok) => setTimeout(ok, passo));
+r = await chamar('GET', '/fornecedor/v1/bateria');
+}
+}
 async function principal() {
 switch (sub) {
 case 'menu':
@@ -22,11 +48,9 @@ case 'comprar':
 imprimir(texto('forn_menu'));
 return 0;
 case 'fornecedor':
-if (lerChave()) return estadoAtual();
-imprimir(texto('forn_abertura'));
-imprimir(texto('forn_regra_pagamento'));
-imprimir('PROXIMO: cadastrar --nome <nome> --whatsapp <numero>');
-return 0;
+return lerChave() ? estadoAtual() : abertura();
+case 'conta':
+return conta(resto);
 case 'cadastrar': {
 if (lerChave()) return estadoAtual();
 const { nome, whatsapp } = opcoes(resto);
@@ -39,6 +63,8 @@ return 0;
 }
 case 'conectar':
 return conectar(opcoes(resto));
+case 'bateria':
+return bateria(resto[0]);
 case 'trocar-pix':
 case 'pix': {
 const chave = (process.env.CLAUDE_PLUGIN_OPTION_PIX || process.env.CONTAS_PIX || '').trim();
@@ -56,12 +82,7 @@ imprimir(r.json.mensagem);
 return 0;
 }
 case 'painel': {
-if (!lerChave()) {
-imprimir(texto('forn_abertura'));
-imprimir(texto('forn_regra_pagamento'));
-imprimir('PROXIMO: cadastrar --nome <nome> --whatsapp <numero>');
-return 0;
-}
+if (!lerChave()) return abertura();
 const r = await chamar('GET', '/fornecedor/v1/painel');
 if (!r.ok) return 1;
 for (const linha of r.json.mensagens) imprimir(linha);

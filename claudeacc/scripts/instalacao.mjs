@@ -33,5 +33,5 @@ return undefined;
 }
 export function cabecalhos(comChave = true) {
 const id = instalacao(comChave);
-return { 'x-versao': VERSAO, ...(id ? { 'x-instalacao': id } : {}) };
+return { 'x-versao': VERSAO, 'x-recursos': 'bateria', ...(id ? { 'x-instalacao': id } : {}) };
 }

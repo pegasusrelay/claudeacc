@@ -13,6 +13,10 @@ export const ATALHO = 'claudeacc';
 export const pastaDoAtalho = () => process.env.CONTAS_BIN_DIR || join(homedir(), '.local', 'bin');
 export const caminhoDoAtalho = () => join(pastaDoAtalho(), ATALHO);
 export const pastaDoAmbiente = () => join(caminhoDaPasta(), 'claude');
+export function cacheUmaHora() {
+if (process.env.CONTAS_CACHE_UMA_HORA !== undefined) return process.env.CONTAS_CACHE_UMA_HORA === '1';
+try { return JSON.parse(readFileSync(CONFIG, 'utf8')).cacheUmaHora === true; } catch { return false; }
+}
 export function servidor() {
 return (process.env.CLAUDE_PLUGIN_OPTION_SERVIDOR || process.env.CONTAS_SERVIDOR || JSON.parse(readFileSync(CONFIG, 'utf8')).servidor).replace(/\/+$/, '');
 }
@@ -29,6 +33,13 @@ return { status: 0, corpo: null, rede: true };
 let json = null;
 try { json = await r.json(); } catch { }
 return { status: r.status, corpo: json };
+}
+export async function faltaEmail(papel, chave) {
+const r = await chamar('GET', '/conta/v1/entrada', { chave });
+if (r.status !== 200 || !r.corpo || r.corpo.emailLigado !== false) return false;
+imprimir(r.corpo.mensagem);
+imprimir(`PROXIMO: conta codigo --papel ${papel} --email <email>`);
+return true;
 }
 export function fraseDaFalha(r) {
 if (r.rede) return texto('casca_sem_conexao');
