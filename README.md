@@ -2,17 +2,27 @@
 
 Precisa do Claude Code no terminal (o comando `claude`) e do Node 18 ou mais novo (o comando `node`).
 
-Dois caminhos. Escolha um.
+Três caminhos. Escolha um.
 
-**No terminal do Claude Code:**
+**Num terminal (Mac: Terminal; Windows: PowerShell), uma linha só:**
 
 ```
-/plugin install claudeacc --marketplace pegasusrelay/claudeacc
+claude plugin install claudeacc --marketplace pegasusrelay/claudeacc
+```
+
+**Dentro do chat do Claude Code, dois comandos, um de cada vez:**
+
+```
+/plugin marketplace add pegasusrelay/claudeacc
+```
+
+```
+/plugin install claudeacc@claudeacc
 ```
 
 **No app de computador do Claude:** botão **+** ao lado da caixa de mensagem → **Plugins** → **Add marketplace** com `pegasusrelay/claudeacc` → **Add plugin**.
 
-Depois, para abrir:
+Depois, para abrir (com um chat já aberto, digite antes `/reload-plugins`):
 
 ```
 /claudeacc:start
