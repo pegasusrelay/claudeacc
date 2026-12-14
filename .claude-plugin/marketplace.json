@@ -1,0 +1,12 @@
+{
+  "name": "claudeacc",
+  "owner": {
+    "name": "claudeacc"
+  },
+  "plugins": [
+    {
+      "name": "claudeacc",
+      "source": "./claudeacc"
+    }
+  ]
+}

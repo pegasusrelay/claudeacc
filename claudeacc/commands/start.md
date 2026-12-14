@@ -1,0 +1,43 @@
+---
+description: Abre o menu: comprar acesso, testar grátis ou cadastrar a sua conta de fornecedor
+argument-hint: [subcomando]
+allowed-tools: Bash(node:*)
+---
+
+Rode pela ferramenta Bash, sem mudar nada no comando:
+
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/start.mjs" $ARGUMENTS`
+
+Sem subcomando (nada depois de `/claudeacc:start`), rode em vez disso o menu da compra, também sem mudar nada:
+
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/cliente/menu.mjs"`
+
+Se, depois do menu, a pessoa escolher testar grátis (a opção 3) ou pedir para testar (`/claudeacc:testar`), rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/cliente/teste.mjs"` e mostre a saída como veio. Ela abre o teste num comando separado do terminal, sem mexer no Claude Code da pessoa. Os pedidos sugeridos do menu são para a pessoa mandar nesse comando: não os faça aqui; se ela mandar aqui o pedido, rode de novo o `teste.mjs` e mostre a saída como veio. Se a saída for uma recusa (teste já usado, cheio ou indisponível), mostre-a inteira, com os planos e os preços que vierem nela, e, se a pessoa quiser contratar, siga o caminho de comprar abaixo. Quando a pessoa disser que o teste acabou, rode o menu de novo e siga o caminho de comprar: quem testou compra com o mesmo cadastro.
+
+Se, depois do menu, a pessoa escolher comprar e disser o plano (pro, max ou ultra), rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/cliente/jeito.mjs" <plano>`, mostre as três frases como vieram e pergunte qual jeito ela quer (1, 2 ou 3). Com a resposta, rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/cliente/jeito.mjs" <plano> <número>`. No 3, pergunte antes a data em que o plano atual da Anthropic renova (dia, mês e ano) e rode com ela no formato AAAA-MM-DD no fim do comando. Mostre a frase que sair, como veio.
+
+Depois do jeito, pergunte se paga por Pix ou cartão e rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/cliente/pagar.mjs" <pix|cartao>`; mostre a saída como veio (a frase e, na linha de baixo, o código ou o link de pagamento) e, SEM perguntar nada, rode logo depois `node "${CLAUDE_PLUGIN_ROOT}/scripts/cliente/aguardar.mjs"`. Saída 3 (ainda aguardando): rode de novo. Saída 2 (não pagou): mostre a frase e pare. Pago, o próprio `aguardar.mjs` já configura o Claude Code do jeito escolhido e imprime a frase de pronto: não rode mais nada nem pergunte nada.
+
+Se a pessoa pedir para desfazer, voltar ao normal ou tirar a configuração, inclusive a do teste grátis (`/claudeacc:desfazer`), rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/cliente/desfazer.mjs"` e mostre a saída como veio.
+
+Se a pessoa já tem plano pago, o menu mostra o acompanhamento (plano, uso, vencimento e as opções). Se pedir para renovar, pergunte se paga por Pix ou cartão e rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/cliente/pagar.mjs" <pix|cartao> --renovar` (para outro nível, acrescente `--plano=<pro|max|ultra>` no fim), mostre a saída como veio e rode logo depois `node "${CLAUDE_PLUGIN_ROOT}/scripts/cliente/aguardar.mjs"`. Se pedir para cancelar, rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/cliente/cancelar.mjs"` e mostre a saída como veio.
+
+Se a pessoa perguntar em qual ambiente está ou como trocar (`/claudeacc:ambiente`), rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/cliente/ambiente.mjs"` e mostre a saída como veio.
+
+Se, depois do menu, a pessoa disser que quer cadastrar a conta dela para ceder (e não comprar), rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/start.mjs" fornecedor`.
+
+Regras para você (o modelo):
+
+1. Mostre a saída EXATAMENTE como veio, linha por linha, sem resumir, sem traduzir e sem acrescentar nada. Não explique, não comente, não invente frase.
+2. A linha que começa com `PROXIMO:` é protocolo só para você, não é texto para a pessoa: não a mostre. Ela diz qual subcomando rodar depois e quais dados faltam (por exemplo `PROXIMO: cadastrar --nome <nome> --whatsapp <numero>`).
+3. Quando a saída pedir um dado (nome, WhatsApp, nível, quanto ceder), pergunte à pessoa SÓ aquele dado, numa frase curta. Com a resposta, rode de novo `node "${CLAUDE_PLUGIN_ROOT}/scripts/start.mjs"` com o subcomando e as opções da linha `PROXIMO:`, trocando cada `<...>` pelo valor, entre aspas.
+4. NUNCA peça no chat chave Pix, credencial de acesso, token, chave de fornecedor nem código de confirmação. Se a pessoa digitar uma chave Pix no chat, não a repita, não a use em comando e diga que a chave Pix se cadastra na opção "pix" do pacote (configurações do pacote), fora do chat.
+5. Se o comando der erro, mostre só a saída dele, como veio.
+6. `/claudeacc:painel` gera o link de entrada do painel no navegador: rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/painel.mjs"` e mostre a saída como veio. Para o fornecedor acompanhar a conta no chat (uso e ganhos), rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/start.mjs" painel` e mostre a saída como veio. Não calcule, não some e não arredonde nenhum número por conta própria: os valores são os que o servidor devolveu. Quando a pessoa pedir para atualizar, rode o comando de novo.
+7. Alterações da conta do fornecedor (só com o cadastro feito). Quando a pessoa pedir uma destas coisas, rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/start.mjs"` com o subcomando e mostre a saída como veio. O `<n>` é o número da conta, como o painel mostra:
+   - `ceder <n> <pct>`: muda a parte cedida da conta (de 10 a 90).
+   - `pausar <n>` e `retomar <n>`: pausa a conta (espera quem está usando sair) e volta a usar.
+   - `remover <n>`: pede para tirar a conta (espera quem está usando sair). ANTES de rodar, pergunte à pessoa, numa única pergunta, se ela confirma a remoção da conta <n>, e só rode com o "sim" dela.
+   - `cancelar-pedido <n>`: cancela um pedido de pausa ou de remoção que ainda espera.
+   - `historico`: mostra as últimas ações do cadastro.
+   - `trocar-pix`: depois que a pessoa atualizar a chave na opção "pix" do pacote (fora do chat), rode este comando para enviar a nova chave. Nunca peça a chave no chat.

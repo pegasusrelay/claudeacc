@@ -1,0 +1,20 @@
+{
+  "casca_sem_conexao": "Sem conexão com o serviço. Confira a sua internet e tente de novo. (E-000)",
+  "casca_servidor_fora": "O serviço está fora do ar agora. Tente de novo em alguns minutos. (E-001)",
+  "casca_versao_antiga": "Esta versão do pacote está desatualizada. Atualize o pacote e tente de novo. (E-002)",
+  "c_aguardando": "Aguardando a confirmação do pagamento. (E-149)",
+  "c_desfeito": "Pronto: o seu Claude voltou ao normal. (E-153)",
+  "c_nada_para_desfazer": "Não há nada para desfazer: o seu Claude já está no normal. (E-154)",
+  "c_configurado_substituir": "Pronto: o seu Claude Code já usa o plano daqui. Abra um novo chat para começar. (E-152)",
+  "c_configurado_dois": "Pronto: o plano daqui abre pelo comando claudeacc no terminal. O seu Claude Code continua como está. (E-161)",
+  "c_nao_pagou": "O pedido venceu sem pagamento. Nada foi cobrado. Peça de novo quando quiser. (E-151)",
+  "c_menu_opcoes": "1 Comprar um plano. 2 Ceder o meu plano. (E-160)",
+  "c_ambiente_trocar": "Para trocar de ambiente, feche e abra de novo: com claudeacc você usa o plano daqui, com claude você usa o da Anthropic. (E-167)",
+  "teste_menu_opcoes": "1 Comprar um plano. 2 Ceder o meu plano. 3 Testar grátis. (E-226)",
+  "teste_configurado": "Para testar, abra o terminal e digite claudeacc. O seu Claude Code continua como está. (E-227)",
+  "teste_ja_tem_pedido": "O teste grátis é para quem ainda não fez um pedido de plano. Para ver o seu pedido, digite /claudeacc:start. (E-228)",
+  "c_ambiente_ativo": "Estado do ambiente do plano daqui: {estado}. (E-156)",
+  "c_configurado_dois_caminho": "Se o terminal não achar o comando, abra pelo caminho completo: {caminho}. (E-166)",
+  "status_uso": "Uso da janela de 5 horas: {cincoHoras}%. Uso da semana: {semana}%. (E-101)",
+  "status_aviso": "Aviso: você já usou {aviso}% do seu limite de uso. (E-104)"
+}
